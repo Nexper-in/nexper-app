@@ -4,7 +4,7 @@ import { clearLocalData } from "@/lib/clearLocalData";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
-import { ChevronDown, Fingerprint, LogOut, Moon, Settings, Sun, UserRound } from "lucide-react";
+import { ChevronDown, Fingerprint, LogOut, Moon, Phone, Settings, Sun, UserRound } from "lucide-react";
 import { useShop } from "@/components/ShopContext";
 import { useTheme } from "@/lib/theme";
 import { displayName, initials } from "@/lib/format";
@@ -12,6 +12,7 @@ import { useT } from "@/lib/i18n";
 import { SITE } from "@/lib/site";
 import LanguagePicker from "@/components/LanguagePicker";
 import PasskeyModal from "@/components/PasskeyModal";
+import PhoneModal from "@/components/PhoneModal";
 import AccountDataModal from "@/components/AccountDataModal";
 
 // Top-right account button on every app screen: who is signed in, the
@@ -23,6 +24,7 @@ export default function AccountMenu({ onOpenSettings }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [showPasskeys, setShowPasskeys] = useState(false);
+  const [showPhone, setShowPhone] = useState(false);
   const [showData, setShowData] = useState(false);
   const ref = useRef(null);
 
@@ -145,6 +147,14 @@ export default function AccountMenu({ onOpenSettings }) {
             }}
           />
           <MenuItem
+            icon={Phone}
+            label={t("Phone number")}
+            onClick={() => {
+              setOpen(false);
+              setShowPhone(true);
+            }}
+          />
+          <MenuItem
             icon={UserRound}
             label={t("My account data")}
             onClick={() => {
@@ -158,6 +168,7 @@ export default function AccountMenu({ onOpenSettings }) {
       {/* In the page body, not in this bar: the bar has a blur effect that would trap a full-screen dialog. */}
       {showData && createPortal(<AccountDataModal onClose={() => setShowData(false)} />, document.body)}
       {showPasskeys && createPortal(<PasskeyModal onClose={() => setShowPasskeys(false)} />, document.body)}
+      {showPhone && createPortal(<PhoneModal onClose={() => setShowPhone(false)} />, document.body)}
     </div>
   );
 }

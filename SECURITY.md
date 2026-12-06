@@ -133,3 +133,27 @@ the Google popup shows "Nexper" instead of the Supabase address. CSP allows only
 `same-origin-allow-popups` (Google's popup needs it). Google sees that someone
 opened the login page; no shop data is sent. The ID token is checked by Supabase
 with a one-time nonce. The older redirect button stays as a fallback.
+
+## Phone number + OTP sign-in (added, off by default)
+
+Built behind `NEXT_PUBLIC_OTP_LOGIN` (see CLAUDE.md's Sign-in section) and inert
+until a real SMS provider is wired up in Supabase, so it adds no attack surface
+while off. No new table or API route: it is entirely Supabase's own phone auth
+(`signInWithOtp` / `verifyOtp`), rate-limited by Supabase itself the same way
+email/password sign-in is.
+
+- **A stranger's phone number cannot create a staff account.** The staff
+  sign-in form calls `signInWithOtp` with `shouldCreateUser: false`, so only a
+  number the owner already attached to a `shop_members` row (via
+  `/api/staff/create` or `/api/staff/update`, both already owner-only and
+  rate-limited the same as a PIN reset) can ever sign in this way.
+- Owners *can* self-provision with a new phone number (`shouldCreateUser: true`)
+  — the same trust level as email sign-up or Google sign-in today.
+- `PhoneModal` (account menu → "Phone number") only ever changes the
+  signed-in user's own `auth.users` row (`updateUser` + `verifyOtp(type:
+  "phone_change")`); it cannot be pointed at anyone else's account.
+- Before turning it on: enable Authentication → Providers → Phone in Supabase
+  with a real SMS provider, and register a DLT sender ID/template with that
+  provider — required by TRAI for transactional SMS to Indian numbers, and
+  worth a deliberate review of that provider's own rate limits and cost per
+  message before launch.

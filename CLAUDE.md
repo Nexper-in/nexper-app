@@ -101,6 +101,25 @@ tap away (folded sections, a "⋯" menu, or the side menu).
   Cloud OAuth client ID and secret, and add
   `https://<project>.supabase.co/auth/v1/callback` as a redirect URI in
   Google Cloud.
+- **Phone number + OTP is built but switched off** (`lib/phoneAuth.js`,
+  `components/OtpSignIn.js`, `components/PhoneModal.js`): a "Phone number
+  (OTP)" button on the login screen, for owners and staff alike, shows a
+  "Soon" label and does nothing until `NEXT_PUBLIC_OTP_LOGIN=true` is set
+  in Vercel (then redeploy). It uses Supabase's own phone auth
+  (`signInWithOtp` / `verifyOtp`), so no extra API route or table of ours
+  is involved — a verified phone just becomes part of that `auth.users`
+  row, the same way an email is. Owners can sign up straight from the
+  phone button (it creates an account on a new number); staff can only
+  sign in with a number the owner already added for them (`AddStaffModal`
+  / `EditStaffModal`, `shouldCreateUser: false`) — a stranger's number
+  can't create a staff account by itself. A signed-in owner adds their own
+  phone from the account menu ("Phone number" → `PhoneModal`, which uses
+  `updateUser({phone})` + `verifyOtp(type: "phone_change")`). Before
+  switching it on: enable **Authentication → Providers → Phone** in
+  Supabase with a real SMS provider's credentials (Twilio / MSG91 /
+  Vonage / …), and register a DLT sender ID / template with that
+  provider — TRAI requires this for transactional SMS to Indian numbers,
+  and messages are silently dropped without it.
 
 ## Companies and chains
 
