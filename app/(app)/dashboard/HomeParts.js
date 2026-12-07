@@ -26,7 +26,7 @@ export function TodayHero({ vm }) {
         <div className="flex items-start justify-between gap-3">
           <p className="text-sm" style={{ color: "rgba(255,255,255,0.75)" }}>
             {t(greeting())}
-            {displayName(user) ? `, ${displayName(user)}` : ""}
+            {displayName(user, activeShop?.name) ? `, ${displayName(user, activeShop?.name)}` : ""}
           </p>
           <button
             onClick={() => window.open(whatsappLink("", dailyReportText(activeShop?.name || "Store", todaysBills, items)), "_blank", "noopener,noreferrer")}

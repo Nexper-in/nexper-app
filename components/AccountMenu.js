@@ -50,7 +50,7 @@ export default function AccountMenu({ onOpenSettings }) {
     else router.replace("/login");
   }
 
-  const fullName = user?.user_metadata?.full_name || displayName(user);
+  const fullName = displayName(user, activeShop?.name);
   const role = isOwner ? t("Owner") : currentMember?.role === "staff" ? t("Staff") : "";
 
   return (
@@ -63,7 +63,7 @@ export default function AccountMenu({ onOpenSettings }) {
         aria-label={t("Account")}
         className="flex items-center gap-2 rounded-full pl-1 pr-1 lg:pr-2.5 py-1 transition-colors hover:bg-[var(--bg-surface-alt)]"
       >
-        <Avatar text={initials(user)} />
+        <Avatar text={initials(user, activeShop?.name)} />
         <span className="hidden lg:block text-sm font-semibold max-w-[140px] truncate">{fullName}</span>
         <ChevronDown size={15} className="hidden lg:block" style={{ color: "var(--text-secondary)" }} />
       </button>
@@ -75,7 +75,7 @@ export default function AccountMenu({ onOpenSettings }) {
           style={{ boxShadow: "0 20px 50px rgba(0,0,0,0.35)" }}
         >
           <div className="flex items-center gap-3 px-2.5 py-2.5">
-            <Avatar text={initials(user)} size={40} />
+            <Avatar text={initials(user, activeShop?.name)} size={40} />
             <div className="min-w-0">
               <p className="text-sm font-bold truncate">{fullName || t("Signed in")}</p>
               {user?.email && !user.email.endsWith(".internal") && (
