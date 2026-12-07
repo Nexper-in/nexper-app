@@ -152,8 +152,21 @@ email/password sign-in is.
 - `PhoneModal` (account menu → "Phone number") only ever changes the
   signed-in user's own `auth.users` row (`updateUser` + `verifyOtp(type:
   "phone_change")`); it cannot be pointed at anyone else's account.
-- Before turning it on: enable Authentication → Providers → Phone in Supabase
-  with a real SMS provider, and register a DLT sender ID/template with that
-  provider — required by TRAI for transactional SMS to Indian numbers, and
-  worth a deliberate review of that provider's own rate limits and cost per
-  message before launch.
+- Before turning it on: enable Authentication → Providers → Phone in Supabase,
+  deploy `supabase/functions/send-sms-hook` and wire it up as the Send SMS
+  hook (Authentication → Hooks), and set its two secrets —
+  `SEND_SMS_HOOK_SECRET` (Supabase gives you this when you create the hook)
+  and `FAST2SMS_API_KEY` — as Supabase function secrets, never in app code,
+  Vercel, or `.env`.
+- **The hook verifies Supabase's signature before sending anything.**
+  It uses the Standard Webhooks library with `SEND_SMS_HOOK_SECRET` to check
+  every request actually came from our own Supabase project before it calls
+  Fast2SMS — this stops anyone who finds the function's URL from using it to
+  send arbitrary SMS on our account's money, or from forging OTPs.
+- Fast2SMS's Quick SMS route needs no DLT registration, so it's what the hook
+  uses today — but it's routed internationally (pricier per message, and
+  some DND-registered numbers may not receive it), not meant to carry real
+  production volume. Move the hook to the `dlt` route (with an approved
+  sender ID/template — required by TRAI for transactional SMS to Indian
+  numbers) once that registration goes through, and review Fast2SMS's own
+  rate limits and cost per message before relying on this at scale.

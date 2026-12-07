@@ -114,12 +114,19 @@ tap away (folded sections, a "⋯" menu, or the side menu).
   / `EditStaffModal`, `shouldCreateUser: false`) — a stranger's number
   can't create a staff account by itself. A signed-in owner adds their own
   phone from the account menu ("Phone number" → `PhoneModal`, which uses
-  `updateUser({phone})` + `verifyOtp(type: "phone_change")`). Before
-  switching it on: enable **Authentication → Providers → Phone** in
-  Supabase with a real SMS provider's credentials (Twilio / MSG91 /
-  Vonage / …), and register a DLT sender ID / template with that
-  provider — TRAI requires this for transactional SMS to Indian numbers,
-  and messages are silently dropped without it.
+  `updateUser({phone})` + `verifyOtp(type: "phone_change")`). Actual SMS
+  delivery is a Supabase **Send SMS Hook** (`supabase/functions/send-sms-hook`),
+  not one of Supabase's built-in SMS providers: the hook calls Fast2SMS's
+  Quick SMS route (no DLT registration needed, so it works today), reading
+  `FAST2SMS_API_KEY` and `SEND_SMS_HOOK_SECRET` as Supabase function
+  secrets — never put either in code, Vercel, or `.env`. Before switching
+  `NEXT_PUBLIC_OTP_LOGIN` on: deploy that function, create the Send SMS
+  hook in Supabase (Authentication → Hooks) pointing at it, enable
+  **Authentication → Providers → Phone**, and set the two secrets. Quick
+  SMS is routed internationally and some DND numbers may not get it, so
+  move the hook's `route: "q"` to `route: "dlt"` (plus an approved
+  sender ID / template) once Fast2SMS's DLT registration goes through —
+  TRAI requires DLT for transactional SMS to Indian numbers at real volume.
 
 ## Companies and chains
 
