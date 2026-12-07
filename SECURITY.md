@@ -133,3 +133,40 @@ the Google popup shows "Nexper" instead of the Supabase address. CSP allows only
 `same-origin-allow-popups` (Google's popup needs it). Google sees that someone
 opened the login page; no shop data is sent. The ID token is checked by Supabase
 with a one-time nonce. The older redirect button stays as a fallback.
+
+## Phone number + OTP sign-in (added, off by default)
+
+Built behind `NEXT_PUBLIC_OTP_LOGIN` (see CLAUDE.md's Sign-in section) and inert
+until a real SMS provider is wired up in Supabase, so it adds no attack surface
+while off. No new table or API route: it is entirely Supabase's own phone auth
+(`signInWithOtp` / `verifyOtp`), rate-limited by Supabase itself the same way
+email/password sign-in is.
+
+- **A stranger's phone number cannot create a staff account.** The staff
+  sign-in form calls `signInWithOtp` with `shouldCreateUser: false`, so only a
+  number the owner already attached to a `shop_members` row (via
+  `/api/staff/create` or `/api/staff/update`, both already owner-only and
+  rate-limited the same as a PIN reset) can ever sign in this way.
+- Owners *can* self-provision with a new phone number (`shouldCreateUser: true`)
+  — the same trust level as email sign-up or Google sign-in today.
+- `PhoneModal` (account menu → "Phone number") only ever changes the
+  signed-in user's own `auth.users` row (`updateUser` + `verifyOtp(type:
+  "phone_change")`); it cannot be pointed at anyone else's account.
+- Before turning it on: enable Authentication → Providers → Phone in Supabase,
+  deploy `supabase/functions/send-sms-hook` and wire it up as the Send SMS
+  hook (Authentication → Hooks), and set its two secrets —
+  `SEND_SMS_HOOK_SECRET` (Supabase gives you this when you create the hook)
+  and `FAST2SMS_API_KEY` — as Supabase function secrets, never in app code,
+  Vercel, or `.env`.
+- **The hook verifies Supabase's signature before sending anything.**
+  It uses the Standard Webhooks library with `SEND_SMS_HOOK_SECRET` to check
+  every request actually came from our own Supabase project before it calls
+  Fast2SMS — this stops anyone who finds the function's URL from using it to
+  send arbitrary SMS on our account's money, or from forging OTPs.
+- Fast2SMS's Quick SMS route needs no DLT registration, so it's what the hook
+  uses today — but it's routed internationally (pricier per message, and
+  some DND-registered numbers may not receive it), not meant to carry real
+  production volume. Move the hook to the `dlt` route (with an approved
+  sender ID/template — required by TRAI for transactional SMS to Indian
+  numbers) once that registration goes through, and review Fast2SMS's own
+  rate limits and cost per message before relying on this at scale.
