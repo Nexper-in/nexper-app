@@ -39,6 +39,7 @@
     "next": {
       "postcss": "$postcss"
     },
-    "serialize-javascript": "^7.1.4"
+    "serialize-javascript": "^7.1.4",
+    "es-toolkit": "^1.53.1"
   }
 }

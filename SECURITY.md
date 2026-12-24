@@ -102,6 +102,7 @@ Nothing here contains secrets.
 - Before taking payments, turn off "Let owners switch plan themselves" in the console (Pricing & tax) so only you can change a plan.
 - Staff can read the staff codes of other staff in the same shop (a code alone is not enough to sign in, the PIN is also needed).
 - Never put `SUPABASE_SERVICE_ROLE_KEY` or `ANTHROPIC_API_KEY` in a `NEXT_PUBLIC_*` variable.
+- Phone/OTP sign-in (`NEXT_PUBLIC_OTP_LOGIN`) has no platform kill switch like `passkey_login` does — turning it off needs a Vercel env var change and a rebuild, not an `/admin` toggle. Worth a `FEATURES` entry if it ever needs to come down in a hurry (e.g. Fast2SMS misbehaving).
 
 ## How to re-check
 
@@ -134,13 +135,15 @@ the Google popup shows "Nexper" instead of the Supabase address. CSP allows only
 opened the login page; no shop data is sent. The ID token is checked by Supabase
 with a one-time nonce. The older redirect button stays as a fallback.
 
-## Phone number + OTP sign-in (added, off by default)
+## Phone number + OTP sign-in (live since 2026-12-07)
 
-Built behind `NEXT_PUBLIC_OTP_LOGIN` (see CLAUDE.md's Sign-in section) and inert
-until a real SMS provider is wired up in Supabase, so it adds no attack surface
-while off. No new table or API route: it is entirely Supabase's own phone auth
-(`signInWithOtp` / `verifyOtp`), rate-limited by Supabase itself the same way
-email/password sign-in is.
+Built behind `NEXT_PUBLIC_OTP_LOGIN` (see CLAUDE.md's Sign-in section), on in
+production since 2026-12-07, with a Supabase Send SMS Hook delivering through
+Fast2SMS (`supabase/functions/send-sms-hook`). No new table or API route: it is
+entirely Supabase's own phone auth (`signInWithOtp` / `verifyOtp`), rate-limited
+by Supabase itself the same way email/password sign-in is. Unlike passkey sign-in
+(which has its own platform kill switch, `passkey_login`), there is no live
+on/off switch for this one — see "Still open" below.
 
 - **A stranger's phone number cannot create a staff account.** The staff
   sign-in form calls `signInWithOtp` with `shouldCreateUser: false`, so only a
