@@ -3,6 +3,7 @@ import { readJson, serverError, isWeakPin } from "@/lib/apiSafe";
 import { randomInt } from "crypto";
 import { createAdminClient, getRequestUser } from "@/lib/supabaseAdmin";
 import { MODULES } from "@/lib/modules";
+import { normalizePhone } from "@/lib/phoneAuth";
 
 // Staff codes are half of a real login credential, so they're generated
 // with a CSPRNG (crypto.randomInt), not Math.random().
@@ -21,13 +22,19 @@ export async function POST(request) {
   const caller = await getRequestUser(request);
   if (!caller) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
 
-  const { shopId, name, pin, permissions } = await readJson(request);
+  const { shopId, name, pin, phone, permissions } = await readJson(request);
   if (!shopId || typeof shopId !== "string" || typeof name !== "string" || !name.trim() || name.length > 80 || !pin || String(pin).length < 6 || String(pin).length > 72) {
     return NextResponse.json({ error: "Shop, name, and a 6+ digit PIN are required" }, { status: 400 });
   }
 
   if (isWeakPin(pin)) {
     return NextResponse.json({ error: "That PIN is too easy to guess. Avoid 123456 or 111111." }, { status: 400 });
+  }
+
+  let cleanPhone = null;
+  if (phone) {
+    cleanPhone = normalizePhone(phone);
+    if (!cleanPhone) return NextResponse.json({ error: "That phone number doesn't look right" }, { status: 400 });
   }
 
   const admin = createAdminClient();
@@ -59,6 +66,7 @@ export async function POST(request) {
     email,
     password: String(pin),
     email_confirm: true,
+    ...(cleanPhone ? { phone: cleanPhone, phone_confirm: true } : {}),
     user_metadata: { full_name: name.trim(), is_staff: true },
   });
   if (createError) return NextResponse.json({ error: "Couldn't create that staff account." }, { status: 400 });

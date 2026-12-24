@@ -3,6 +3,7 @@ import { readJson, serverError, isWeakPin } from "@/lib/apiSafe";
 import { createAdminClient, getRequestUser } from "@/lib/supabaseAdmin";
 import { MODULES } from "@/lib/modules";
 import { isRateLimited, requestIp } from "@/lib/rateLimit";
+import { normalizePhone } from "@/lib/phoneAuth";
 
 // Updates a staff member's name/permissions, and optionally resets their
 // PIN. Only the shop's owner can call this. Rate-limited because a newPin
@@ -16,13 +17,18 @@ export async function POST(request) {
     return NextResponse.json({ error: "Too many attempts — wait a minute and try again" }, { status: 429 });
   }
 
-  const { memberId, name, permissions, newPin } = await readJson(request);
+  const { memberId, name, permissions, newPin, newPhone } = await readJson(request);
   if (!memberId) return NextResponse.json({ error: "memberId is required" }, { status: 400 });
   if (newPin && (String(newPin).length < 6 || String(newPin).length > 72)) {
     return NextResponse.json({ error: "PIN must be at least 6 digits" }, { status: 400 });
   }
   if (newPin && isWeakPin(newPin)) {
     return NextResponse.json({ error: "That PIN is too easy to guess. Avoid 123456 or 111111." }, { status: 400 });
+  }
+  let cleanPhone = null;
+  if (newPhone) {
+    cleanPhone = normalizePhone(newPhone);
+    if (!cleanPhone) return NextResponse.json({ error: "That phone number doesn't look right" }, { status: 400 });
   }
 
   const admin = createAdminClient();
@@ -60,6 +66,11 @@ export async function POST(request) {
   if (newPin) {
     const { error: pinError } = await admin.auth.admin.updateUserById(target.user_id, { password: String(newPin) });
     if (pinError) return serverError(pinError, "api");
+  }
+
+  if (cleanPhone) {
+    const { error: phoneError } = await admin.auth.admin.updateUserById(target.user_id, { phone: cleanPhone, phone_confirm: true });
+    if (phoneError) return NextResponse.json({ error: "Couldn't save that phone number — it may already be in use." }, { status: 400 });
   }
 
   return NextResponse.json({ ok: true });
