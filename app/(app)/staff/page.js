@@ -47,15 +47,15 @@ export default function StaffPage() {
     load();
   }, [load]);
 
-  async function handleAdd({ name, pin, permissions }) {
-    const { staffCode } = await callStaffApi("/api/staff/create", { shopId: activeShopId, name, pin, permissions });
+  async function handleAdd({ name, pin, phone, permissions }) {
+    const { staffCode } = await callStaffApi("/api/staff/create", { shopId: activeShopId, name, pin, phone, permissions });
     setShowAdd(false);
     setCreated({ name, staffCode, pin });
     load();
   }
 
-  async function handleSave({ name, permissions, newPin }) {
-    await callStaffApi("/api/staff/update", { memberId: editing.id, name, permissions, newPin });
+  async function handleSave({ name, permissions, newPin, newPhone }) {
+    await callStaffApi("/api/staff/update", { memberId: editing.id, name, permissions, newPin, newPhone });
     setEditing(null);
     showToast(t("Staff member updated"));
     load();

@@ -2,12 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Fingerprint, Loader2, Mail } from "lucide-react";
+import { Fingerprint, Loader2, Mail, Phone } from "lucide-react";
 import { createClient } from "@/lib/supabaseClient";
 import { useT } from "@/lib/i18n";
 import LanguagePicker from "@/components/LanguagePicker";
 import { passkeyErrorText, passkeysSupported, signInWithPasskey } from "@/lib/passkeyClient";
 import { markActive } from "@/lib/appLock";
+import { OTP_LOGIN } from "@/lib/phoneAuth";
+import OtpSignIn from "@/components/OtpSignIn";
 
 // Google sign-in is built but off until it's set up in Supabase and
 // Google Cloud: the button shows with a "Soon" label and does nothing, and
@@ -48,6 +50,9 @@ export default function LoginPage() {
   // platform admin has not switched it off.
   const [passkeyShown, setPasskeyShown] = useState(false);
   const [passkeyBusy, setPasskeyBusy] = useState(false);
+  // Phone + OTP sign-in: a "Soon"-badged button until NEXT_PUBLIC_OTP_LOGIN
+  // is on (see lib/phoneAuth.js). Shared by owner and staff sign-in.
+  const [showOtp, setShowOtp] = useState(false);
 
   useEffect(() => {
     supabase
@@ -174,6 +179,7 @@ export default function LoginPage() {
     setMode(next);
     setError("");
     setNotice("");
+    setShowOtp(false);
   }
 
   async function handleGoogle() {
@@ -283,6 +289,18 @@ export default function LoginPage() {
         </div>
 
         <div className="ks-card p-6">
+          {showOtp ? (
+            <OtpSignIn
+              supabase={supabase}
+              createUser={mode !== "staff"}
+              onCancel={() => setShowOtp(false)}
+              onSignedIn={() => {
+                markActive();
+                router.replace("/dashboard");
+              }}
+            />
+          ) : (
+          <>
           {mode === "forgot" ? (
             <div className="mb-5">
               <h2 className="ks-display font-bold text-center">{t("Forgot password?")}</h2>
@@ -318,6 +336,22 @@ export default function LoginPage() {
                 )}
               </button>
               )}
+              <button
+                type="button"
+                onClick={() => OTP_LOGIN && setShowOtp(true)}
+                aria-disabled={!OTP_LOGIN}
+                title={OTP_LOGIN ? undefined : t("Phone sign-in is coming soon")}
+                className={`mt-3 w-full flex items-center justify-center gap-2.5 rounded-xl py-3 text-[15px] font-semibold transition-transform ${OTP_LOGIN ? "active:scale-[.98]" : "cursor-default"}`}
+                style={{ background: "var(--bg-surface-alt)", color: "var(--text-primary)", opacity: OTP_LOGIN ? 1 : 0.7 }}
+              >
+                <Phone size={17} />
+                {t("Phone number (OTP)")}
+                {!OTP_LOGIN && (
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full" style={{ background: "#efeaff", color: "#5b3be0" }}>
+                    {t("Soon")}
+                  </span>
+                )}
+              </button>
               {passkeyShown && mode === "signin" && <div className="mt-3"><button type="button" onClick={handlePasskey} disabled={passkeyBusy} className="ks-btn-outline w-full flex items-center justify-center gap-2 py-3 font-semibold">
                 {passkeyBusy ? <Loader2 size={18} className="animate-spin" /> : <Fingerprint size={18} />}
                 {t("Sign in with fingerprint / Face ID")}
@@ -355,6 +389,26 @@ export default function LoginPage() {
                 {passkeyBusy ? <Loader2 size={18} className="animate-spin" /> : <Fingerprint size={18} />}
                 {t("Sign in with fingerprint / Face ID")}
               </button></div>}
+          {mode === "staff" && (
+            <div className="mb-4">
+              <button
+                type="button"
+                onClick={() => OTP_LOGIN && setShowOtp(true)}
+                aria-disabled={!OTP_LOGIN}
+                title={OTP_LOGIN ? undefined : t("Phone sign-in is coming soon")}
+                className="ks-btn-outline w-full flex items-center justify-center gap-2 py-3 font-semibold"
+                style={{ opacity: OTP_LOGIN ? 1 : 0.7 }}
+              >
+                <Phone size={18} />
+                {t("Sign in with phone (OTP)")}
+                {!OTP_LOGIN && (
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full" style={{ background: "#efeaff", color: "#5b3be0" }}>
+                    {t("Soon")}
+                  </span>
+                )}
+              </button>
+            </div>
+          )}
 
           {mode === "signup" && signup.mode !== "open" && (
             <p className="text-xs rounded-lg px-3 py-2 mb-3" style={{ background: "var(--warn-soft)", color: "var(--warn)" }}>
@@ -480,6 +534,8 @@ export default function LoginPage() {
               </button>
             )}
           </form>
+          )}
+          </>
           )}
         </div>
 

@@ -119,7 +119,12 @@ export function useStock() {
     showToast(t("{name} added to stock", { name: merged.name }));
   }
 
-  async function savePrice(item, { price, mrp, cost_price, track_stock }) {
+  async function savePrice(item, { price, mrp, cost_price, track_stock, pack_size }) {
+    // pack_size lives on the shared product (same place "unit" does), not
+    // shop_products -- update it first so the joined select below already
+    // carries the new value.
+    const { error: packErr } = await supabase.from("products").update({ pack_size }).eq("id", item.product_id);
+    if (packErr) throw packErr;
     const { data, error } = await supabase
       .from("shop_products")
       .update({ price, mrp, cost_price, track_stock })
@@ -131,6 +136,16 @@ export function useStock() {
     setItems((prev) => prev.map((p) => (p.id === item.id ? merged : p)));
     setEditPriceItem(null);
     showToast(t("{name}'s price updated", { name: merged.name }));
+  }
+
+  async function deleteItem(item) {
+    const { error } = await supabase.rpc("delete_shop_product", { p_item: item.id });
+    if (error) {
+      throw new Error(/does not exist|schema cache/i.test(error.message) ? t("This needs the latest database update. Ask your admin.") : error.message);
+    }
+    setItems((prev) => prev.filter((p) => p.id !== item.id));
+    setEditPriceItem(null);
+    showToast(t("{name} deleted", { name: item.name }));
   }
 
   async function logMovement(item, type, qty, reason, supplier, expiryDate) {
@@ -181,6 +196,6 @@ export function useStock() {
     showAdd, setShowAdd, adjustItem, setAdjustItem, editPriceItem, setEditPriceItem,
     showScanBill, setShowScanBill, showInsights, setShowInsights, showBulkImport, setShowBulkImport, showBulkPrice, setShowBulkPrice,
     showCatalogPicker, setShowCatalogPicker, showTools, setShowTools, showScanUpgrade, setShowScanUpgrade,
-    expiryDays, addItem, savePrice, logMovement, load,
+    expiryDays, addItem, savePrice, deleteItem, logMovement, load,
   };
 }
